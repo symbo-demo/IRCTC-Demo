@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>IRCTC Travel Insurance — Prototype</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue: #1a56a0;
+      --blue-light: #e8f0fb;
+      --blue-mid: #378add;
+      --green: #2d7a3a;
+      --green-light: #eaf3de;
+      --text: #1a1a1a;
+      --text-muted: #555;
+      --text-hint: #999;
+      --bg: #f4f6f9;
+      --surface: #fff;
+      --surface2: #f0f4f8;
+      --border: rgba(0,0,0,0.12);
+      --border-strong: rgba(0,0,0,0.2);
+      --radius: 10px;
+      --radius-lg: 14px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 40px;
+    }
+
+    .page-header {
+      width: 100%;
+      max-width: 400px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    .page-header .badge {
+      display: inline-block;
+      background: #fff3cd;
+      color: #856404;
+      border: 0.5px solid #ffc107;
+      border-radius: 20px;
+      font-size: 11px;
+      padding: 3px 12px;
+      margin-bottom: 8px;
+      font-weight: 500;
+    }
+    .page-header h1 {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .page-header p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .phone-wrap {
+      width: 100%;
+      max-width: 390px;
+    }
+
+    .phone {
+      background: var(--surface);
+      border-radius: 28px;
+      border: 1.5px solid var(--border-strong);
+      overflow: hidden;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+    }
+
+    .status-bar {
+      background: var(--blue);
+      padding: 10px 18px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .status-bar span { color: #fff; font-size: 11px; font-weight: 500; }
+
+    .nav-tabs {
+      display: flex;
+      border-bottom: 0.5px solid var(--border);
+      background: var(--surface);
+    }
+    .nav-tab {
+      flex: 1;
+      padding: 10px 8px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.15s;
+      font-weight: 500;
+    }
+    .nav-tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* QR view */
+    .qr-view {
+      background: var(--surface2);
+      padding: 0;
+    }
+    .qr-header {
+      background: var(--blue);
+      padding: 18px 20px 16px;
+      text-align: center;
+    }
+    .qr-header .ministry { font-size: 11px; color: rgba(255,255,255,0.7); margin-bottom: 4px; }
+    .qr-header h2 { font-size: 20px; font-weight: 600; color: #fff; }
+    .qr-header p { font-size: 12px; color: rgba(255,255,255,0.75); margin-top: 3px; }
+
+    .qr-body { padding: 24px 20px; text-align: center; }
+    .qr-box {
+      width: 180px; height: 180px;
+      background: var(--surface);
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px;
+    }
+    .price-badge {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--blue);
+      margin-bottom: 4px;
+    }
+    .coverage-summary {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+    .scan-label {
+      font-size: 12px;
+      color: var(--text-hint);
+      margin-bottom: 14px;
+    }
+    .btn-primary {
+      width: 100%;
+      padding: 14px;
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-lg);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn-primary:active { opacity: 0.88; }
+    .btn-secondary {
+      width: 100%;
+      padding: 11px;
+      background: transparent;
+      color: var(--blue);
+      border: 1px solid var(--blue);
+      border-radius: var(--radius-lg);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .tollfree { font-size: 11px; color: var(--text-hint); margin-top: 16px; }
+    .irdai { font-size: 10px; color: var(--text-hint); margin-top: 4px; }
+
+    /* Flow view */
+    .screen { display: none; flex-direction: column; min-height: 560px; }
+    .screen.active { display: flex; }
+
+    .topbar {
+      background: var(--blue);
+      padding: 14px 18px 12px;
+      color: #fff;
+    }
+    .topbar.green { background: var(--green); }
+    .topbar-badge {
+      font-size: 10px;
+      background: rgba(255,255,255,0.2);
+      padding: 2px 9px;
+      border-radius: 20px;
+      display: inline-block;
+      margin-bottom: 6px;
+    }
+    .topbar h2 { font-size: 17px; font-weight: 600; line-height: 1.3; }
+    .topbar p { font-size: 12px; opacity: 0.8; margin-top: 2px; }
+
+    .progress-bar { height: 3px; background: rgba(255,255,255,0.3); margin-top: 10px; }
+    .progress-fill { height: 100%; background: #fff; transition: width 0.3s; }
+
+    .step-dots { display: flex; gap: 4px; padding: 10px 18px 0; }
+    .dot { flex: 1; height: 3px; border-radius: 2px; background: var(--border); }
+    .dot.done { background: var(--blue); }
+    .dot.active { background: var(--blue-mid); }
+    .dot.done-green { background: var(--green); }
+
+    .body { flex: 1; padding: 14px 18px; overflow-y: auto; }
+    .section-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 12px; }
+
+    .field { margin-bottom: 14px; }
+    .label { font-size: 12px; color: var(--text-muted); margin-bottom: 5px; font-weight: 500; }
+    input[type=text], input[type=tel], input[type=date], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 14px;
+      color: var(--text);
+      background: var(--surface);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input:focus, select:focus { border-color: var(--blue); }
+
+    .pill-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+    .pill {
+      padding: 7px 14px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--text-muted);
+      background: var(--surface);
+      transition: all 0.15s;
+    }
+    .pill.active { background: var(--blue-light); border-color: var(--blue); color: var(--blue); font-weight: 500; }
+
+    .info-row { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 12px; background: var(--blue-light); border-radius: var(--radius); padding: 10px 12px; }
+    .info-icon { width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px; }
+    .info-icon svg { width: 20px; height: 20px; stroke: var(--blue); fill: none; stroke-width: 1.8; }
+    .info-text { font-size: 12px; color: #0c447c; line-height: 1.5; }
+
+    .coverage-card {
+      background: var(--surface2);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      margin-bottom: 12px;
+      border: 0.5px solid var(--border);
+    }
+    .cov-header { font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.3px; }
+    .cov-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 0;
+      border-bottom: 0.5px solid var(--border);
+      font-size: 13px;
+    }
+    .cov-row:last-child { border-bottom: none; }
+    .cov-label { color: var(--text-muted); }
+    .cov-val { font-weight: 600; color: var(--text); }
+
+    .summary-box { background: var(--blue-light); border-radius: var(--radius-lg); padding: 14px; margin-bottom: 14px; }
+    .summary-title { font-size: 12px; font-weight: 600; color: #0c447c; margin-bottom: 10px; }
+    .summary-row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; color: var(--text); }
+    .summary-row.total { font-size: 16px; font-weight: 600; border-top: 0.5px solid #b5d4f4; padding-top: 8px; margin-top: 4px; color: var(--blue); }
+
+    .upi-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 10px 0 14px; }
+    .upi-btn {
+      padding: 10px 6px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      text-align: center;
+      cursor: pointer;
+      color: var(--text-muted);
+      background: var(--surface);
+      transition: all 0.15s;
+    }
+    .upi-btn.active { border-color: var(--blue); background: var(--blue-light); color: var(--blue); font-weight: 500; }
+
+    .footer { padding: 12px 18px 18px; border-top: 0.5px solid var(--border); }
+
+    .error { font-size: 11px; color: #c00; margin-top: 4px; display: none; line-height: 1.4; }
+    .field.err input, .field.err select { border-color: #c00 !important; background: #fff8f8; }
+    .field.err .error { display: block !important; }
+    .field.err .label .req { color: #c00; }
+    .req { color: #c00; font-size: 10px; margin-left: 1px; }
+    .hint { font-size: 11px; color: var(--text-hint); margin-top: 3px; }
+    input.valid-field { border-color: #2d7a3a !important; }
+
+    /* Paying spinner */
+    .spinner-screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+    }
+    .spinner {
+      width: 52px; height: 52px;
+      border-radius: 50%;
+      border: 3px solid var(--blue-light);
+      border-top-color: var(--blue);
+      animation: spin 0.7s linear infinite;
+      margin-bottom: 20px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Success */
+    .success-icon {
+      width: 68px; height: 68px;
+      border-radius: 50%;
+      background: var(--green-light);
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 16px;
+    }
+    .success-icon svg { width: 34px; height: 34px; stroke: var(--green); fill: none; stroke-width: 2.5; }
+
+    .policy-num-display { font-size: 20px; font-weight: 700; color: var(--blue); letter-spacing: 1.5px; text-align: center; margin-bottom: 4px; }
+    .policy-sub { font-size: 11px; color: var(--text-hint); text-align: center; margin-bottom: 14px; }
+
+    .claim-steps { background: var(--surface2); border-radius: var(--radius-lg); padding: 12px 14px; }
+    .claim-step { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: var(--text-muted); padding: 5px 0; line-height: 1.4; }
+    .step-num {
+      width: 22px; height: 22px; border-radius: 50%;
+      background: var(--blue); color: #fff;
+      font-size: 11px; font-weight: 600;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Policy doc */
+    .policy-doc {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      border: 0.5px solid var(--border);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .doc-header { text-align: center; padding-bottom: 12px; border-bottom: 0.5px solid var(--border); margin-bottom: 12px; }
+    .doc-ministry { font-size: 10px; color: var(--text-hint); }
+    .doc-title { font-size: 16px; font-weight: 600; color: var(--text); margin: 4px 0; }
+    .doc-reg { font-size: 10px; color: var(--text-hint); }
+    .doc-section-label { font-size: 11px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.5px; text-transform: uppercase; margin: 12px 0 6px; }
+    .doc-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+    .doc-table td { padding: 5px 0; vertical-align: top; }
+    .doc-table td:first-child { color: var(--text-muted); width: 48%; }
+    .doc-table td:last-child { font-weight: 500; color: var(--text); text-align: right; }
+    .doc-disclaimer {
+      font-size: 10px; color: var(--text-hint);
+      text-align: center; border-top: 0.5px solid var(--border);
+      padding-top: 10px; margin-top: 10px; line-height: 1.5;
+    }
+    .watermark {
+      font-size: 11px; font-weight: 600; color: #c00;
+      text-align: center; margin-bottom: 10px;
+      padding: 6px; background: #fff3f3; border-radius: 6px;
+      border: 0.5px solid #f5c6c6;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="page-header">
+    <div class="badge">Prototype — not a real policy</div>
+    <h1>IRCTC Travel Insurance Demo</h1>
+    <p>QR scan → form → payment → policy issuance</p>
+  </div>
+
+  <div class="phone-wrap">
+    <div class="phone">
+      <div class="status-bar">
+        <span>9:41 AM</span>
+        <span>&#9679;&#9679;&#9679;&#9679; WiFi</span>
+      </div>
+
+      <div class="nav-tabs">
+        <div class="nav-tab active" onclick="showView('qr')">QR poster</div>
+        <div class="nav-tab" onclick="showView('flow')">Mobile flow</div>
+      </div>
+
+      <!-- QR VIEW -->
+      <div class="view active" id="viewQR">
+        <div class="qr-header">
+          <div class="ministry">Ministry of Railways &middot; IRCTC</div>
+          <h2>Travel Insurance</h2>
+          <p>Scan to get covered instantly</p>
+        </div>
+        <div class="qr-body">
+          <div class="qr-box">
+            <svg width="140" height="140" viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="8" y="8" width="48" height="48" rx="5" fill="#e0e8f4"/>
+              <rect x="14" y="14" width="36" height="36" rx="3" fill="white"/>
+              <rect x="18" y="18" width="28" height="28" fill="#1a56a0"/>
+              <rect x="84" y="8" width="48" height="48" rx="5" fill="#e0e8f4"/>
+              <rect x="90" y="14" width="36" height="36" rx="3" fill="white"/>
+              <rect x="94" y="18" width="28" height="28" fill="#1a56a0"/>
+              <rect x="8" y="84" width="48" height="48" rx="5" fill="#e0e8f4"/>
+              <rect x="14" y="90" width="36" height="36" rx="3" fill="white"/>
+              <rect x="18" y="94" width="28" height="28" fill="#1a56a0"/>
+              <rect x="64" y="64" width="9" height="9" fill="#1a56a0"/>
+              <rect x="77" y="64" width="9" height="9" fill="#1a56a0"/>
+              <rect x="90" y="64" width="9" height="9" fill="#1a56a0" opacity="0.4"/>
+              <rect x="64" y="77" width="9" height="9" fill="#1a56a0" opacity="0.4"/>
+              <rect x="77" y="77" width="9" height="9" fill="#1a56a0"/>
+              <rect x="90" y="77" width="9" height="9" fill="#1a56a0"/>
+              <rect x="64" y="90" width="9" height="9" fill="#1a56a0"/>
+              <rect x="77" y="90" width="9" height="9" fill="#1a56a0" opacity="0.4"/>
+              <rect x="90" y="90" width="9" height="9" fill="#1a56a0"/>
+              <rect x="103" y="64" width="9" height="9" fill="#1a56a0"/>
+              <rect x="116" y="64" width="9" height="9" fill="#1a56a0" opacity="0.5"/>
+              <rect x="103" y="77" width="9" height="9" fill="#1a56a0" opacity="0.4"/>
+              <rect x="116" y="77" width="9" height="9" fill="#1a56a0"/>
+              <rect x="103" y="90" width="9" height="9" fill="#1a56a0"/>
+              <rect x="116" y="90" width="9" height="9" fill="#1a56a0" opacity="0.3"/>
+              <rect x="64" y="103" width="9" height="9" fill="#1a56a0" opacity="0.4"/>
+              <rect x="77" y="103" width="9" height="9" fill="#1a56a0"/>
+              <rect x="90" y="103" width="9" height="9" fill="#1a56a0"/>
+              <rect x="103" y="103" width="9" height="9" fill="#1a56a0" opacity="0.6"/>
+              <rect x="116" y="103" width="9" height="9" fill="#1a56a0"/>
+              <rect x="64" y="116" width="9" height="9" fill="#1a56a0"/>
+              <rect x="77" y="116" width="9" height="9" fill="#1a56a0" opacity="0.3"/>
+              <rect x="90" y="116" width="9" height="9" fill="#1a56a0"/>
+              <rect x="103" y="116" width="9" height="9" fill="#1a56a0"/>
+              <rect x="116" y="116" width="9" height="9" fill="#1a56a0" opacity="0.5"/>
+            </svg>
+          </div>
+          <div class="price-badge">&#8377;1 per journey</div>
+          <div class="coverage-summary">
+            Covers &#8377;5,00,000 accidental death &amp; disability<br>
+            &#8377;1,00,000 hospitalisation expenses
+          </div>
+          <div class="scan-label">Scan with any camera or UPI app</div>
+          <button class="btn-primary" onclick="showView('flow'); setScreen('s1')">Simulate scan &#8594;</button>
+          <div class="tollfree">Toll-free: 1800-XXX-XXXX &nbsp;|&nbsp; WhatsApp: same number</div>
+          <div class="irdai">IRDAI Reg. No. 151 &middot; Symbo Insurance Brokers Pvt. Ltd.</div>
+        </div>
+      </div>
+
+      <!-- FLOW VIEW -->
+      <div class="view" id="viewFlow">
+
+        <!-- Screen 1: Journey -->
+        <div class="screen active" id="s1">
+          <div class="topbar">
+            <div class="topbar-badge">Step 1 of 5 &mdash; Journey details</div>
+            <h2>Personal accident cover</h2>
+            <p>Journey protection &mdash; powered by Symbo</p>
+            <div class="progress-bar"><div class="progress-fill" style="width:20%"></div></div>
+          </div>
+          <div class="step-dots">
+            <div class="dot active"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+          </div>
+          <div class="body">
+            <div class="section-title">Where are you travelling?</div>
+            <div class="field" id="f-from">
+              <div class="label">From station <span class="req">*</span></div>
+              <input type="text" id="from" placeholder="e.g. CSMT Mumbai" oninput="clearErr('f-from')" />
+              <div class="error" id="err-from">Please enter the departure station</div>
+            </div>
+            <div class="field" id="f-to">
+              <div class="label">To station <span class="req">*</span></div>
+              <input type="text" id="to" placeholder="e.g. New Delhi" oninput="clearErr('f-to')" />
+              <div class="error" id="err-to">Please enter the destination station</div>
+            </div>
+            <div class="field" id="f-jdate">
+              <div class="label">Journey date <span class="req">*</span></div>
+              <input type="date" id="jdate" onchange="clearErr('f-jdate')" />
+              <div class="error" id="err-jdate">Please select a journey date</div>
+            </div>
+            <div class="field">
+              <div class="label">Ticket type</div>
+              <div class="pill-row" id="ticketType">
+                <div class="pill active" data-val="unreserved" onclick="selectPill(this,'ticketType')">Unreserved</div>
+                <div class="pill" data-val="reserved" onclick="selectPill(this,'ticketType')">Reserved</div>
+                <div class="pill" data-val="season" onclick="selectPill(this,'ticketType')">Season pass</div>
+              </div>
+            </div>
+            <div class="info-row">
+              <div class="info-icon"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 6.5v.5"/></svg></div>
+              <div class="info-text">Your ticket is <strong>not required</strong> to buy this policy. Coverage applies to any Indian Railways journey.</div>
+            </div>
+          </div>
+          <div class="footer">
+            <button class="btn-primary" onclick="validateS1()">Continue</button>
+          </div>
+        </div>
+
+        <!-- Screen 2: Passenger -->
+        <div class="screen" id="s2">
+          <div class="topbar">
+            <div class="topbar-badge">Step 2 of 5 &mdash; Passenger details</div>
+            <h2>About the traveller</h2>
+            <p>Used for policy certificate and claim</p>
+            <div class="progress-bar"><div class="progress-fill" style="width:40%"></div></div>
+          </div>
+          <div class="step-dots">
+            <div class="dot done"></div><div class="dot active"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+          </div>
+          <div class="body">
+            <div class="field" id="f-pname">
+              <div class="label">Full name <span class="req">*</span></div>
+              <input type="text" id="pname" placeholder="As per Aadhaar / ID" oninput="clearErr('f-pname')" />
+              <div class="error" id="err-pname">Please enter the passenger's full name</div>
+            </div>
+            <div class="field" id="f-pmob">
+              <div class="label">Mobile number <span class="req">*</span></div>
+              <input type="tel" id="pmob" placeholder="98765 43210" maxlength="12" oninput="formatMobile(this)" />
+              <div class="hint">10-digit Indian mobile number</div>
+              <div class="error" id="err-pmob">Please enter a valid 10-digit mobile number</div>
+            </div>
+            <div class="field" id="f-aadhaar">
+              <div class="label">Aadhaar number <span class="req">*</span></div>
+              <input type="tel" id="aadhaar" placeholder="XXXX XXXX XXXX" maxlength="14" oninput="formatAadhaar(this)" />
+              <div class="hint">12-digit Aadhaar (stored masked for demo)</div>
+              <div class="error" id="err-aadhaar">Please enter a valid 12-digit Aadhaar number</div>
+            </div>
+            <div class="field" id="f-page">
+              <div class="label">Age <span class="req">*</span></div>
+              <input type="text" id="page" placeholder="e.g. 34" maxlength="3" oninput="clearErr('f-page')" />
+              <div class="hint">Must be between 5 and 70 years for PA cover</div>
+              <div class="error" id="err-page">Please enter a valid age between 5 and 70</div>
+            </div>
+            <div class="field">
+              <div class="label">Gender <span class="req">*</span></div>
+              <div class="pill-row" id="gender">
+                <div class="pill active" onclick="selectPill(this,'gender')">Male</div>
+                <div class="pill" onclick="selectPill(this,'gender')">Female</div>
+                <div class="pill" onclick="selectPill(this,'gender')">Other</div>
+              </div>
+            </div>
+            <div class="field" id="f-nominee">
+              <div class="label">Nominee name <span class="req">*</span></div>
+              <input type="text" id="nominee" placeholder="Nominee full name" oninput="clearErr('f-nominee')" />
+              <div class="error" id="err-nominee">Please enter the nominee's full name</div>
+            </div>
+            <div class="field" id="f-relation">
+              <div class="label">Nominee relation <span class="req">*</span></div>
+              <select id="relation" onchange="clearErr('f-relation')">
+                <option value="">Select relation</option>
+                <option>Spouse</option>
+                <option>Father</option>
+                <option>Mother</option>
+                <option>Son</option>
+                <option>Daughter</option>
+                <option>Sibling</option>
+                <option>Other</option>
+              </select>
+              <div class="error" id="err-relation">Please select the nominee's relation</div>
+            </div>
+          </div>
+          <div class="footer">
+            <button class="btn-primary" onclick="validateAndNext()">Continue</button>
+            <button class="btn-secondary" onclick="setScreen('s1')">Back</button>
+          </div>
+        </div>
+
+        <!-- Screen 3: Coverage -->
+        <div class="screen" id="s3">
+          <div class="topbar">
+            <div class="topbar-badge">Step 3 of 5 &mdash; Coverage</div>
+            <h2>What you are covered for</h2>
+            <p>Personal accident policy schedule</p>
+            <div class="progress-bar"><div class="progress-fill" style="width:60%"></div></div>
+          </div>
+          <div class="step-dots">
+            <div class="dot done"></div><div class="dot done"></div><div class="dot active"></div><div class="dot"></div><div class="dot"></div>
+          </div>
+          <div class="body">
+            <div class="coverage-card">
+              <div class="cov-header">Coverage benefits</div>
+              <div class="cov-row"><span class="cov-label">Accidental death</span><span class="cov-val">&#8377;5,00,000</span></div>
+              <div class="cov-row"><span class="cov-label">Permanent total disability</span><span class="cov-val">&#8377;5,00,000</span></div>
+              <div class="cov-row"><span class="cov-label">Permanent partial disability</span><span class="cov-val">&#8377;3,75,000</span></div>
+              <div class="cov-row"><span class="cov-label">Hospitalisation (accident)</span><span class="cov-val">&#8377;1,00,000</span></div>
+              <div class="cov-row"><span class="cov-label">Mortal remains transport</span><span class="cov-val">&#8377;10,000</span></div>
+            </div>
+            <div class="coverage-card">
+              <div class="cov-header">Policy conditions</div>
+              <div class="cov-row"><span class="cov-label">Coverage period</span><span class="cov-val">Journey + 24 hrs</span></div>
+              <div class="cov-row"><span class="cov-label">Age eligibility</span><span class="cov-val">5 &ndash; 70 years</span></div>
+              <div class="cov-row"><span class="cov-label">Claim window</span><span class="cov-val">Within 4 months</span></div>
+              <div class="cov-row"><span class="cov-label">Refund on cancellation</span><span class="cov-val">Within 48 hrs</span></div>
+            </div>
+            <div class="info-row">
+              <div class="info-icon"><svg viewBox="0 0 20 20"><rect x="3" y="5" width="14" height="11" rx="2"/><path d="M7 5V4a3 3 0 016 0v1"/></svg></div>
+              <div class="info-text">Exclusions include pre-existing conditions, self-injury, and injury under influence of alcohol. Full policy wording available at irctc.co.in/insurance</div>
+            </div>
+          </div>
+          <div class="footer">
+            <button class="btn-primary" onclick="setScreen('s4')">Proceed to payment</button>
+            <button class="btn-secondary" onclick="setScreen('s2')">Back</button>
+          </div>
+        </div>
+
+        <!-- Screen 4: Payment -->
+        <div class="screen" id="s4">
+          <div class="topbar">
+            <div class="topbar-badge">Step 4 of 5 &mdash; Payment</div>
+            <h2>Complete your payment</h2>
+            <p>Secure &middot; Instant &middot; Refundable</p>
+            <div class="progress-bar"><div class="progress-fill" style="width:80%"></div></div>
+          </div>
+          <div class="step-dots">
+            <div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot active"></div><div class="dot"></div>
+          </div>
+          <div class="body">
+            <div class="summary-box">
+              <div class="summary-title">Order summary</div>
+              <div class="summary-row"><span>PA cover &mdash; single journey</span><span>&#8377;1.00</span></div>
+              <div class="summary-row" style="color:var(--text-hint)"><span>GST (exempt &mdash; micro-insurance)</span><span>&#8377;0.00</span></div>
+              <div class="summary-row total"><span>Total payable</span><span>&#8377;1.00</span></div>
+            </div>
+            <div class="label" style="margin-bottom:8px">Pay via UPI</div>
+            <div class="upi-grid" id="upiGrid">
+              <div class="upi-btn active" onclick="selectUpi(this)">Google Pay</div>
+              <div class="upi-btn" onclick="selectUpi(this)">PhonePe</div>
+              <div class="upi-btn" onclick="selectUpi(this)">Paytm</div>
+              <div class="upi-btn" onclick="selectUpi(this)">BHIM UPI</div>
+              <div class="upi-btn" onclick="selectUpi(this)">Debit card</div>
+              <div class="upi-btn" onclick="selectUpi(this)">R-Wallet</div>
+            </div>
+            <div class="field">
+              <div class="label">UPI ID (optional)</div>
+              <input type="text" placeholder="yourname@upi" />
+            </div>
+            <div style="font-size:11px;color:var(--text-hint);margin-top:4px;line-height:1.5">
+              Premium is refunded within 48 hours if journey is cancelled. Policy certificate will be sent via SMS and WhatsApp to your registered mobile.
+            </div>
+          </div>
+          <div class="footer">
+            <button class="btn-primary" onclick="simulatePay()">Pay &#8377;1.00</button>
+            <button class="btn-secondary" onclick="setScreen('s3')">Back</button>
+          </div>
+        </div>
+
+        <!-- Paying spinner -->
+        <div class="screen" id="sPaying">
+          <div class="spinner-screen">
+            <div class="spinner"></div>
+            <div style="font-size:16px;font-weight:600;color:var(--text);margin-bottom:6px">Processing payment</div>
+            <div style="font-size:13px;color:var(--text-muted)">Please do not press back...</div>
+          </div>
+        </div>
+
+        <!-- Screen 5: Confirmation -->
+        <div class="screen" id="s5">
+          <div class="topbar green">
+            <div class="topbar-badge">Policy issued successfully</div>
+            <h2>You are covered!</h2>
+            <p>Certificate sent to your mobile</p>
+            <div class="progress-bar" style="background:rgba(255,255,255,0.3)"><div class="progress-fill" style="width:100%"></div></div>
+          </div>
+          <div class="step-dots">
+            <div class="dot done-green"></div><div class="dot done-green"></div><div class="dot done-green"></div><div class="dot done-green"></div><div class="dot done-green"></div>
+          </div>
+          <div class="body">
+            <div class="success-icon">
+              <svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="14"/><path d="M11 17l4 4 8-8"/></svg>
+            </div>
+            <div class="policy-num-display" id="policyNum">SYM-IRCTC-847291</div>
+            <div class="policy-sub">Personal accident policy &mdash; valid for this journey</div>
+            <div class="coverage-card">
+              <div class="cov-row"><span class="cov-label">Insured name</span><span class="cov-val" id="certName">&mdash;</span></div>
+              <div class="cov-row"><span class="cov-label">Journey</span><span class="cov-val" id="certJourney">&mdash;</span></div>
+              <div class="cov-row"><span class="cov-label">Date</span><span class="cov-val" id="certDate">&mdash;</span></div>
+              <div class="cov-row"><span class="cov-label">Sum insured</span><span class="cov-val">&#8377;5,00,000</span></div>
+              <div class="cov-row"><span class="cov-label">Premium paid</span><span class="cov-val">&#8377;1.00</span></div>
+              <div class="cov-row"><span class="cov-label">Insurer</span><span class="cov-val">Symbo (IRDAI #151)</span></div>
+            </div>
+            <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:8px">To make a claim:</div>
+            <div class="claim-steps">
+              <div class="claim-step"><div class="step-num">1</div><span>Call 1800-XXX-XXXX or WhatsApp your policy number</span></div>
+              <div class="claim-step"><div class="step-num">2</div><span>Upload FIR copy + medical report (photo accepted)</span></div>
+              <div class="claim-step"><div class="step-num">3</div><span>Claim settled within 10&ndash;15 working days</span></div>
+            </div>
+          </div>
+          <div class="footer">
+            <button class="btn-primary" onclick="setScreen('sPdf')">View policy certificate</button>
+            <button class="btn-secondary" onclick="resetFlow()">Get another policy</button>
+          </div>
+        </div>
+
+        <!-- Policy doc -->
+        <div class="screen" id="sPdf">
+          <div class="topbar">
+            <div class="topbar-badge">Policy certificate (specimen)</div>
+            <h2>Policy document</h2>
+            <p>Dummy document &mdash; prototype only</p>
+          </div>
+          <div class="body" style="padding-top:14px">
+            <div class="watermark">SPECIMEN &mdash; NOT A VALID INSURANCE POLICY</div>
+            <div class="policy-doc">
+              <div class="doc-header">
+                <div class="doc-ministry">Ministry of Railways &middot; IRCTC</div>
+                <div class="doc-title">Travel Personal Accident Policy</div>
+                <div class="doc-reg">IRDAI Registration No. 151 &middot; Symbo Insurance Brokers Pvt. Ltd.</div>
+              </div>
+              <div class="doc-section-label">Policy schedule</div>
+              <table class="doc-table">
+                <tr><td>Policy number</td><td id="pdPol">SYM-IRCTC-847291</td></tr>
+                <tr><td>Insured name</td><td id="pdName">&mdash;</td></tr>
+                <tr><td>Journey</td><td id="pdJourney">&mdash;</td></tr>
+                <tr><td>Policy period</td><td id="pdDate">&mdash;</td></tr>
+                <tr><td>Sum insured</td><td>&#8377;5,00,000</td></tr>
+                <tr><td>Premium paid</td><td>&#8377;1.00 (incl. applicable taxes)</td></tr>
+                <tr><td>Nominee</td><td id="pdNominee">&mdash;</td></tr>
+                <tr><td>Aadhaar (masked)</td><td id="pdAadhaar">XXXX XXXX ----</td></tr>
+              </table>
+              <div class="doc-section-label">Benefits</div>
+              <table class="doc-table">
+                <tr><td>Accidental death</td><td>&#8377;5,00,000</td></tr>
+                <tr><td>Permanent total disability</td><td>&#8377;5,00,000</td></tr>
+                <tr><td>Permanent partial disability</td><td>&#8377;3,75,000</td></tr>
+                <tr><td>Hospitalisation (accident)</td><td>&#8377;1,00,000</td></tr>
+                <tr><td>Mortal remains transport</td><td>&#8377;10,000</td></tr>
+              </table>
+              <div class="doc-section-label">Exclusions (summary)</div>
+              <div style="font-size:12px;color:var(--text-muted);line-height:1.6">
+                Pre-existing conditions &middot; Suicide or self-inflicted injury &middot; Injury under influence of alcohol or drugs &middot; War or nuclear perils &middot; Unauthorised boarding of train &middot; Adventure sports
+              </div>
+              <div class="doc-section-label">Claim procedure</div>
+              <div style="font-size:12px;color:var(--text-muted);line-height:1.6">
+                Intimate within 48 hours of incident. Call 1800-XXX-XXXX or WhatsApp. Submit FIR copy, medical reports, and bank details. Settlement within 30 days of complete documentation.
+              </div>
+              <div class="doc-disclaimer">
+                This is a prototype/specimen document generated for demonstration purposes only.<br>
+                It does not constitute a valid insurance contract.<br>
+                For actual coverage please visit irctc.co.in
+              </div>
+            </div>
+          </div>
+          <div class="footer">
+            <button class="btn-primary" onclick="setScreen('s5')">Back to confirmation</button>
+            <button class="btn-secondary" onclick="resetFlow()">Start new policy</button>
+          </div>
+        </div>
+
+      </div><!-- end viewFlow -->
+    </div><!-- end phone -->
+  </div><!-- end phone-wrap -->
+
+  <script>
+    function showView(v) {
+      document.getElementById('viewQR').classList.toggle('active', v === 'qr');
+      document.getElementById('viewFlow').classList.toggle('active', v === 'flow');
+      document.querySelectorAll('.nav-tab').forEach((t, i) => {
+        t.classList.toggle('active', (i === 0 && v === 'qr') || (i === 1 && v === 'flow'));
+      });
+      if (v === 'flow') setScreen('s1');
+    }
+
+    function setScreen(id) {
+      document.querySelectorAll('#viewFlow .screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function selectPill(el, group) {
+      document.querySelectorAll('#' + group + ' .pill').forEach(p => p.classList.remove('active'));
+      el.classList.add('active');
+    }
+
+    function selectUpi(el) {
+      document.querySelectorAll('#upiGrid .upi-btn').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+    }
+
+    /* ---- Formatting helpers ---- */
+    function formatMobile(input) {
+      let v = input.value.replace(/\D/g, '').slice(0, 10);
+      if (v.length > 5) v = v.slice(0, 5) + ' ' + v.slice(5);
+      input.value = v;
+      clearErr('f-pmob');
+    }
+
+    function formatAadhaar(input) {
+      let v = input.value.replace(/\D/g, '').slice(0, 12);
+      let parts = [];
+      for (let i = 0; i < v.length; i += 4) parts.push(v.slice(i, i + 4));
+      input.value = parts.join(' ');
+      clearErr('f-aadhaar');
+    }
+
+    /* ---- Error helpers ---- */
+    function showErr(fieldId, errId) {
+      document.getElementById(fieldId).classList.add('err');
+      document.getElementById(errId).style.display = 'block';
+    }
+
+    function clearErr(fieldId) {
+      const el = document.getElementById(fieldId);
+      if (el) {
+        el.classList.remove('err');
+        const err = el.querySelector('.error');
+        if (err) err.style.display = 'none';
+      }
+    }
+
+    /* ---- Screen 1 validation ---- */
+    function validateS1() {
+      let ok = true;
+
+      const from = document.getElementById('from').value.trim();
+      if (!from) { showErr('f-from', 'err-from'); ok = false; } else clearErr('f-from');
+
+      const to = document.getElementById('to').value.trim();
+      if (!to) { showErr('f-to', 'err-to'); ok = false; } else clearErr('f-to');
+
+      const jdate = document.getElementById('jdate').value;
+      if (!jdate) { showErr('f-jdate', 'err-jdate'); ok = false; } else clearErr('f-jdate');
+
+      if (ok) setScreen('s2');
+      else document.getElementById('s1').querySelector('.body').scrollTop = 0;
+    }
+
+    /* ---- Screen 2 validation ---- */
+    function validateAndNext() {
+      let ok = true;
+
+      const name = document.getElementById('pname').value.trim();
+      if (!name) { showErr('f-pname', 'err-pname'); ok = false; } else clearErr('f-pname');
+
+      const rawMob = document.getElementById('pmob').value.replace(/\D/g, '');
+      if (!rawMob || rawMob.length !== 10) { showErr('f-pmob', 'err-pmob'); ok = false; } else clearErr('f-pmob');
+
+      const rawAadhaar = document.getElementById('aadhaar').value.replace(/\D/g, '');
+      if (!rawAadhaar || rawAadhaar.length !== 12) { showErr('f-aadhaar', 'err-aadhaar'); ok = false; } else clearErr('f-aadhaar');
+
+      const age = parseInt(document.getElementById('page').value.trim(), 10);
+      if (!age || age < 5 || age > 70) { showErr('f-page', 'err-page'); ok = false; } else clearErr('f-page');
+
+      const nominee = document.getElementById('nominee').value.trim();
+      if (!nominee) { showErr('f-nominee', 'err-nominee'); ok = false; } else clearErr('f-nominee');
+
+      const relation = document.getElementById('relation').value;
+      if (!relation) { showErr('f-relation', 'err-relation'); ok = false; } else clearErr('f-relation');
+
+      if (ok) setScreen('s3');
+      else document.getElementById('s2').querySelector('.body').scrollTop = 0;
+    }
+
+    function simulatePay() {
+      setScreen('sPaying');
+      const name = document.getElementById('pname').value.trim() || 'Passenger';
+      const from = document.getElementById('from').value.trim() || 'Origin';
+      const to = document.getElementById('to').value.trim() || 'Destination';
+      const jdate = document.getElementById('jdate').value || new Date().toISOString().slice(0, 10);
+      const nominee = document.getElementById('nominee').value.trim() || 'Not specified';
+      const rawAadhaar = document.getElementById('aadhaar').value.replace(/\D/g, '');
+      const maskedAadhaar = 'XXXX XXXX ' + rawAadhaar.slice(-4);
+      const pol = 'SYM-IRCTC-' + Math.floor(100000 + Math.random() * 900000);
+
+      setTimeout(() => {
+        document.getElementById('certName').textContent = name;
+        document.getElementById('certJourney').textContent = from + ' \u2192 ' + to;
+        document.getElementById('certDate').textContent = jdate;
+        document.getElementById('policyNum').textContent = pol;
+        document.getElementById('pdPol').textContent = pol;
+        document.getElementById('pdName').textContent = name;
+        document.getElementById('pdJourney').textContent = from + ' \u2192 ' + to;
+        document.getElementById('pdDate').textContent = jdate + ' (valid 24 hrs)';
+        document.getElementById('pdNominee').textContent = nominee;
+        const pdAadhaar = document.getElementById('pdAadhaar');
+        if (pdAadhaar) pdAadhaar.textContent = maskedAadhaar;
+        setScreen('s5');
+      }, 2200);
+    }
+
+    function resetFlow() {
+      ['from','to','pname','pmob','aadhaar','page','nominee'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      document.getElementById('relation').value = '';
+      document.getElementById('jdate').valueAsDate = new Date();
+      ['f-from','f-to','f-jdate','f-pname','f-pmob','f-aadhaar','f-page','f-nominee','f-relation']
+        .forEach(clearErr);
+      setScreen('s1');
+    }
+
+    document.getElementById('jdate').valueAsDate = new Date();
+  </script>
+</body>
+</html>
